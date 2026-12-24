@@ -18,14 +18,16 @@ ImageForge özgün ve cihaz öncelikli bir görsel aracıdır. Fotoğrafların h
 
 ## Official downloads / Resmî indirmeler
 
-Public installers are published only after **both** platform builds complete successfully and the release workflow verifies the files.
+The Android and Windows builds are created independently, then published together only after both builds pass validation.
 
 - **Latest release:** https://github.com/eerrgin/ImageForge/releases/latest
-- **Android (64-bit ARM):** `ImageForge-v1.0.0-android-arm64.apk`
-- **Windows (64-bit):** `ImageForge-v1.0.0-windows-x64.exe`
-- **Checksums:** `SHA256SUMS.txt` is attached to each release so downloaded files can be checked.
+- **Android (ARM64):** [ErginImage.apk](https://github.com/eerrgin/ImageForge/releases/latest/download/ErginImage.apk)
+- **Android compatibility alias:** [ImageForge-Android.apk](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge-Android.apk)
+- **Windows (x64):** [ImageForge.exe](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge.exe)
+- **Windows compatibility alias:** [ImageForge-Windows.exe](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge-Windows.exe)
+- **Checksums:** Android and Windows SHA-256 files are attached to each release.
 
-The filenames identify the product, version, operating system and architecture. They are descriptive names, not a security certification. Windows builds are currently unsigned and Windows SmartScreen may show a warning. The Android package is a debug-signed test build, not a Play Store production-signed package. Do not treat a successful CI build as a substitute for installing and testing the application on a real device.
+The APK targets 64-bit ARM Android devices with Android 8.0 or newer. It is a debug-signed test build, not a Play Store production-signed package. The Windows executable is unsigned and may show a SmartScreen warning. Test both packages on the target device before relying on them. Binary installers are published as GitHub Release assets, not committed into the Git repository, to avoid repository size limits and history bloat.
 
 ## Run from source / Kaynaktan çalıştırma
 
