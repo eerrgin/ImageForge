@@ -1,12 +1,15 @@
-# Third-party notices
+# Third-party notices — ImageForge
 
-ImageForge application source is released under the MIT License.
+ImageForge itself is original work by **Ergin Kaplan** (MIT License).
 
-The application uses the following separately licensed packages:
+Runtime and build dependencies retain their own licenses:
 
-- **Pillow** — HPND license: https://github.com/python-pillow/Pillow/blob/main/LICENSE
-- **Kivy** — MIT license: https://github.com/kivy/kivy/blob/master/LICENSE
-- **PyInstaller** (Windows packaging) — GPL-2.0-or-later with a bootloader exception: https://pyinstaller.org/en/stable/license.html
-- **Buildozer** (Android packaging) — MIT license: https://github.com/kivy/buildozer/blob/master/LICENSE
+| Package | Role | License (typical) |
+|---------|------|-------------------|
+| Pillow | Image decode / encode | HPND-style / PIL License |
+| Kivy | Android UI toolkit | MIT |
+| PyInstaller | Windows packaging (CI) | GPL-compatible with exception for frozen apps |
+| Buildozer / python-for-android | Android packaging (CI) | MIT |
 
-These packages are not vendored into this repository. Their respective copyright and license terms remain applicable to distributed builds. Review the exact dependency versions and notices included in each release before redistribution.
+Always verify the license text shipped with the exact version you install.
+No third-party gallery application source was copied into this project.
