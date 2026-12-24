@@ -83,6 +83,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -92,14 +97,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool \
             pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
-            libffi-dev libssl-dev
+            libffi-dev libssl-dev libltdl-dev
           python -m pip install --upgrade pip setuptools wheel
-          python -m pip install buildozer==1.5.0 cython==0.29.36
+          python -m pip install "buildozer==1.5.0" "cython==0.29.36"
 
-      - name: Build APK
+      - name: Build APK with pinned NDK 25b (ignore host NDK 27)
         env:
           BUILDOZER_WARN_ON_ROOT: "0"
         run: |
+          set -euo pipefail
+          # Host runners ship NDK 27+; libthorvg recipe crashes on clang path glob.
+          # Force Buildozer/p4a to download and use android.ndk = 25b from buildozer.spec.
+          unset ANDROID_NDK ANDROID_NDK_HOME ANDROID_NDK_LATEST_HOME || true
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
           rm -rf .buildozer bin
           buildozer -v android debug
 
@@ -170,13 +181,13 @@ jobs:
           body: |
             ## ImageForge v1.1.0 — Ergin Kaplan
 
-            Özgün yerel galeri ve gizlilik araçları.
+            Ozgun yerel galeri ve gizlilik araclari.
 
-            ### İndir
+            ### Indir
             - **Android (ARM64):** ErginImage.apk
             - **Windows (x64):** ImageForge.exe
 
             ### Notlar
-            - Android debug imzalı test derlemesidir.
-            - Windows imzasızdır; SmartScreen uyarısı çıkabilir.
-            - SHA-256 dosyaları ektedir.
+            - Android debug imzali test derlemesidir.
+            - Windows imzasizdir; SmartScreen uyarisi cikabilir.
+            - SHA-256 dosyalari ektedir.

@@ -6,11 +6,11 @@ source.dir = .
 source.include_exts = py,png,jpg,jpeg,webp,bmp,tif,tiff,txt,json
 source.include_patterns = app/*
 version = 1.1.0
-requirements = python3,kivy==2.3.1,pillow,pyjnius,android
+requirements = python3,kivy==2.3.0,pillow,pyjnius,android
 orientation = portrait
 fullscreen = 0
 android.permissions = READ_MEDIA_IMAGES,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE
-android.api = 34
+android.api = 33
 android.ndk = 25b
 android.minapi = 24
 android.archs = arm64-v8a
