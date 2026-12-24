@@ -16,14 +16,16 @@ ImageForge özgün ve cihaz öncelikli bir görsel aracıdır. Fotoğrafların h
 - **Smart resize / Akıllı boyutlandırma:** optionally limits the longest image edge while preserving aspect ratio.
 - **Local-first / Cihaz içinde çalışma:** image processing is performed on the device; there is no account, upload endpoint, analytics SDK or paid API in this source.
 
-## Downloads / İndirmeler
+## Official downloads / Resmî indirmeler
 
-Builds are produced by GitHub Actions. Open the repository's **Actions** tab, select a successful workflow run, and download its artifact:
+Public installers are published only after **both** platform builds complete successfully and the release workflow verifies the files.
 
-- **Android APK:** run the *Android APK* workflow.
-- **Windows EXE:** run the *Windows EXE* workflow.
+- **Latest release:** https://github.com/eerrgin/ImageForge/releases/latest
+- **Android (64-bit ARM):** `ImageForge-v1.0.0-android-arm64.apk`
+- **Windows (64-bit):** `ImageForge-v1.0.0-windows-x64.exe`
+- **Checksums:** `SHA256SUMS.txt` is attached to each release so downloaded files can be checked.
 
-No binary is advertised as released until its workflow has completed successfully. The Android workflow currently creates a debug APK for testing; it is not a Play Store-signed release. Windows output is an unsigned executable and may show the normal SmartScreen warning.
+The filenames identify the product, version, operating system and architecture. They are descriptive names, not a security certification. Windows builds are currently unsigned and Windows SmartScreen may show a warning. The Android package is a debug-signed test build, not a Play Store production-signed package. Do not treat a successful CI build as a substitute for installing and testing the application on a real device.
 
 ## Run from source / Kaynaktan çalıştırma
 
@@ -39,11 +41,11 @@ python -m app.main
 
 ## Build locally / Yerel derleme
 
-### Windows EXE
+### Windows executable
 
 ```bash
 python -m pip install pyinstaller
-pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge --collect-all kivy app/main.py
+pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge app/main.py
 ```
 
 ### Android APK
@@ -51,11 +53,11 @@ pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge --collect
 Install Java 17, Android SDK/NDK prerequisites and Buildozer, then run:
 
 ```bash
-python -m pip install buildozer cython==0.29.36
+python -m pip install buildozer==1.5.0 cython==0.29.36
 buildozer -v android debug
 ```
 
-The first Android build downloads the Android toolchain and can take a while. Test file selection and export behavior on a real device before distributing the APK.
+The first Android build downloads toolchain components and can take a while. Test image selection, metadata inspection and export behavior on a real device before relying on the APK.
 
 ## Supported formats / Desteklenen biçimler
 
