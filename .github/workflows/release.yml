@@ -1,78 +1,178 @@
-name: ImageForge — Android APK
+name: ImageForge — Android APK + Windows EXE
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
     paths:
       - ".github/workflows/release.yml"
       - "buildozer.spec"
       - "requirements.txt"
       - "app/**"
+      - "main.py"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: imageforge-android-apk
+  group: imageforge-release
   cancel-in-progress: true
 
 jobs:
   android:
-    name: Build and publish ErginImage.apk
+    name: Build Android APK (arm64)
     runs-on: ubuntu-22.04
-    timeout-minutes: 100
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install build dependencies
+
+      - name: Install Android build prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          python -m pip install --upgrade pip
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          python -m pip install --upgrade pip setuptools wheel
           python -m pip install buildozer==1.5.0 cython==0.29.36
-      - name: Configure Android SDK
-        shell: bash
+
+      - name: Clean previous build outputs
         run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Android sdkmanager not found in $SDK_ROOT"
-            exit 1
-          fi
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROIDSDK=$SDK_ROOT" >> "$GITHUB_ENV"
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          test -x "$SDK_ROOT/build-tools/35.0.0/aidl"
+          rm -rf .buildozer bin
+
       - name: Build APK
+        env:
+          BUILDOZER_WARN_ON_ROOT: "0"
         run: buildozer -v android debug
-      - name: Validate and stage requested APK
+
+      - name: Validate and stage APK aliases
         shell: bash
         run: |
           set -euo pipefail
-          APK="$(find bin -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          APK="$(find bin -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          mkdir -p downloads
-          cp "$APK" downloads/ErginImage.apk
-          test -s downloads/ErginImage.apk
-          unzip -t downloads/ErginImage.apk >/dev/null
-          sha256sum downloads/ErginImage.apk | tee downloads/ErginImage.apk.sha256
-      - name: Commit APK to repository
-        env:
-          GH_TOKEN: ${{ github.token }}
+          mkdir -p release-assets
+          cp "$APK" release-assets/ErginImage.apk
+          cp "$APK" release-assets/ImageForge-Android.apk
+          unzip -t release-assets/ErginImage.apk >/dev/null
+          SIZE="$(stat -c%s release-assets/ErginImage.apk)"
+          echo "APK size: $SIZE bytes"
+          test "$SIZE" -gt 1000000
+          test "$SIZE" -lt 157286400
+          sha256sum release-assets/ErginImage.apk release-assets/ImageForge-Android.apk > release-assets/ANDROID-SHA256SUMS.txt
+
+      - name: Upload Android package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageForge-Android-arm64
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  windows:
+    name: Build Windows EXE (x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Windows dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install -r requirements.txt pyinstaller==6.16.0
+
+      - name: Build standalone executable
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
+          Remove-Item -Force ImageForge.spec -ErrorAction SilentlyContinue
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name ImageForge main.py
+          if (!(Test-Path "dist/ImageForge.exe")) { throw "PyInstaller did not create dist/ImageForge.exe" }
+
+      - name: Validate and stage EXE aliases
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          $Exe = "dist/ImageForge.exe"
+          $Size = (Get-Item $Exe).Length
+          Write-Host "EXE size: $Size bytes"
+          if ($Size -lt 1000000 -or $Size -ge 209715200) { throw "EXE size is outside the expected 1–200 MB range." }
+          Copy-Item $Exe "release-assets/ImageForge.exe"
+          Copy-Item $Exe "release-assets/ImageForge-Windows.exe"
+          $Hash1 = (Get-FileHash "release-assets/ImageForge.exe" -Algorithm SHA256).Hash.ToLower()
+          $Hash2 = (Get-FileHash "release-assets/ImageForge-Windows.exe" -Algorithm SHA256).Hash.ToLower()
+          "$Hash1  ImageForge.exe`n$Hash2  ImageForge-Windows.exe" | Set-Content "release-assets/WINDOWS-SHA256SUMS.txt" -Encoding ascii
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageForge-Windows-x64
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish verified GitHub Release
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download Android package
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageForge-Android-arm64
+          path: release-assets
+
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageForge-Windows-x64
+          path: release-assets
+
+      - name: Verify all release files
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads/ErginImage.apk downloads/ErginImage.apk.sha256
-          if git diff --cached --quiet; then
-            echo "APK is already up to date."
-            exit 0
-          fi
-          git commit -m "Add ErginImage Android APK"
-          git push
+          for file in ErginImage.apk ImageForge-Android.apk ImageForge.exe ImageForge-Windows.exe ANDROID-SHA256SUMS.txt WINDOWS-SHA256SUMS.txt; do
+            test -s "release-assets/$file"
+          done
+          (cd release-assets && sha256sum -c ANDROID-SHA256SUMS.txt && sha256sum -c WINDOWS-SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Publish stable download links
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: ImageForge v1.0.0 — Android + Windows
+          target_commitish: main
+          make_latest: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/ErginImage.apk
+            release-assets/ImageForge-Android.apk
+            release-assets/ImageForge.exe
+            release-assets/ImageForge-Windows.exe
+            release-assets/ANDROID-SHA256SUMS.txt
+            release-assets/WINDOWS-SHA256SUMS.txt
+          body: |
+            # ImageForge v1.0.0
+
+            Official Android (ARM64) and Windows (x64) builds.
+
+            - Android: ErginImage.apk / ImageForge-Android.apk
+            - Windows: ImageForge.exe / ImageForge-Windows.exe
+            - SHA-256 checksum files are attached for integrity verification.
+
+            Android is a debug-signed initial test build, not a Play Store production-signed package. Windows is unsigned and may show a SmartScreen warning. Install and test on your own device before relying on it.
