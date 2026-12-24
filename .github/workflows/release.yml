@@ -120,6 +120,9 @@ jobs:
     env:
       RELEASE_TAG: v1.0.0
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Download Android package
         uses: actions/download-artifact@v4
         with:
@@ -141,6 +144,22 @@ jobs:
           unzip -t "$APK" >/dev/null
           sha256sum "$APK" "$EXE" > release-assets/SHA256SUMS.txt
           cat release-assets/SHA256SUMS.txt
+      - name: Prepare the repository download folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf downloads
+          mkdir -p downloads
+          cp release-assets/ImageForge-v1.0.0-android-arm64.apk downloads/ImageForge.apk
+          cp release-assets/ImageForge-v1.0.0-windows-x64.exe downloads/ImageForge.exe
+          test -s downloads/ImageForge.apk
+          test -s downloads/ImageForge.exe
+          test "$(find downloads -maxdepth 1 -type f | wc -l)" -eq 2
+      - name: Commit the two installers to the repository
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Add ImageForge Android APK and Windows EXE"
+          file_pattern: downloads/ImageForge.apk downloads/ImageForge.exe
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
