@@ -3,12 +3,19 @@ name: ImageForge Release (Android APK + Windows EXE)
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release version, for example v1.0.0"
+        required: true
+        default: "v1.0.0"
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: imageforge-release-${{ github.ref }}
+  group: imageforge-release-${{ inputs.release_tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -88,7 +95,9 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8
         with:
-          name: ImageForge ${{ github.ref_name }} — Ergin Kaplan
+          name: ImageForge ${{ inputs.release_tag || github.ref_name }} — Ergin Kaplan
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: main
           generate_release_notes: true
           make_latest: true
           files: |
