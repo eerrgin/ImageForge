@@ -1,9 +1,7 @@
-name: Android APK
+name: Android build (manual)
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: read
@@ -11,23 +9,46 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install Android build tools
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip             autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev             libtinfo5 cmake libffi-dev libssl-dev
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           python -m pip install --upgrade pip
-          pip install buildozer cython==0.29.36
+          python -m pip install buildozer==1.5.0 cython==0.29.36
+      - name: Configure Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          test -n "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROIDSDK=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$SDK_ROOT/build-tools/35.0.0/aidl"
       - name: Build APK
         run: buildozer -v android debug
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Stage versioned APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' buildozer.spec | head -n 1)"
+          APK="$(find bin -maxdepth 1 -type f -name '*.apk' | head -n 1)"
+          test -n "$VERSION" && test -n "$APK"
+          mkdir -p release-assets
+          cp "$APK" "release-assets/ImageForge-v${VERSION}-android-arm64.apk"
+          unzip -t "release-assets/ImageForge-v${VERSION}-android-arm64.apk" >/dev/null
+      - uses: actions/upload-artifact@v4
         with:
-          name: ImageForge-Android-APK
-          path: bin/*.apk
+          name: ImageForge-Android-v1.0.0
+          path: release-assets/*.apk
           if-no-files-found: error
+          retention-days: 14
