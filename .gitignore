@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.buildozer/
+bin/
+build/
+dist/
+*.spec~
+*.log
+ImageForge-Export/
