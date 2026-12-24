@@ -64,7 +64,7 @@ jobs:
           New-Item -ItemType Directory -Force release-assets | Out-Null
           Copy-Item dist/ImageForge.exe release-assets/ImageForge-Windows.exe
       - name: Upload EXE build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ImageForge-Windows-EXE
           path: release-assets/ImageForge-Windows.exe
@@ -81,7 +81,7 @@ jobs:
           name: ImageForge-Android-APK
           path: release-assets
       - name: Download Windows artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ImageForge-Windows-EXE
           path: release-assets
