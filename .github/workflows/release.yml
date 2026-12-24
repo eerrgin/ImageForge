@@ -1,4 +1,4 @@
-name: ImageForge — Verified installers
+name: ImageForge — Android APK
 
 on:
   push:
@@ -13,14 +13,13 @@ on:
 permissions:
   contents: write
 
-# A new clean build supersedes any older queued or running release build.
 concurrency:
-  group: imageforge-release
+  group: imageforge-android-apk
   cancel-in-progress: true
 
 jobs:
   android:
-    name: Build Android APK (arm64)
+    name: Build and publish ErginImage.apk
     runs-on: ubuntu-22.04
     timeout-minutes: 100
     steps:
@@ -52,139 +51,28 @@ jobs:
           test -x "$SDK_ROOT/build-tools/35.0.0/aidl"
       - name: Build APK
         run: buildozer -v android debug
-      - name: Stage and validate APK
-        id: stage
+      - name: Validate and stage requested APK
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' buildozer.spec | head -n 1)"
           APK="$(find bin -maxdepth 1 -type f -name '*.apk' | head -n 1)"
-          test -n "$VERSION" && test -n "$APK"
-          mkdir -p release-assets
-          FILE="ImageForge-v${VERSION}-android-arm64.apk"
-          cp "$APK" "release-assets/$FILE"
-          unzip -t "release-assets/$FILE" >/dev/null
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "file=$FILE" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ImageForge-Android-v${{ steps.stage.outputs.version }}
-          path: release-assets/*.apk
-          if-no-files-found: error
-          retention-days: 14
-
-  windows:
-    name: Build Windows executable (x64)
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Install build dependencies
-        shell: pwsh
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller
-      - name: Build executable
-        shell: pwsh
-        run: |
-          Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
-          Remove-Item -Force ImageForge.spec -ErrorAction SilentlyContinue
-          pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge app/main.py
-          if (!(Test-Path "dist/ImageForge.exe")) { throw "PyInstaller did not create dist/ImageForge.exe" }
-      - name: Stage executable
-        id: stage
-        shell: pwsh
-        run: |
-          $Version = (Select-String -Path buildozer.spec -Pattern '^version\s*=\s*(.+)$').Matches[0].Groups[1].Value.Trim()
-          New-Item -ItemType Directory -Force release-assets | Out-Null
-          $File = "ImageForge-v$Version-windows-x64.exe"
-          Copy-Item dist/ImageForge.exe "release-assets/$File"
-          if ((Get-Item "release-assets/$File").Length -lt 1MB) { throw "Executable is unexpectedly small" }
-          "version=$Version" >> $env:GITHUB_OUTPUT
-          "file=$File" >> $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ImageForge-Windows-v${{ steps.stage.outputs.version }}
-          path: release-assets/*.exe
-          if-no-files-found: error
-          retention-days: 14
-
-  publish:
-    name: Publish only after both builds pass
-    needs: [android, windows]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      RELEASE_TAG: v1.0.0
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Download Android package
-        uses: actions/download-artifact@v4
-        with:
-          name: ImageForge-Android-v1.0.0
-          path: release-assets
-      - name: Download Windows package
-        uses: actions/download-artifact@v4
-        with:
-          name: ImageForge-Windows-v1.0.0
-          path: release-assets
-      - name: Verify packages and generate checksums
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="release-assets/ImageForge-v1.0.0-android-arm64.apk"
-          EXE="release-assets/ImageForge-v1.0.0-windows-x64.exe"
-          test -s "$APK"
-          test -s "$EXE"
-          unzip -t "$APK" >/dev/null
-          sha256sum "$APK" "$EXE" > release-assets/SHA256SUMS.txt
-          cat release-assets/SHA256SUMS.txt
-      - name: Prepare the repository download folder
-        shell: bash
-        run: |
-          set -euo pipefail
-          rm -rf downloads
+          test -n "$APK"
           mkdir -p downloads
-          cp release-assets/ImageForge-v1.0.0-android-arm64.apk downloads/ImageForge.apk
-          cp release-assets/ImageForge-v1.0.0-windows-x64.exe downloads/ImageForge.exe
-          test -s downloads/ImageForge.apk
-          test -s downloads/ImageForge.exe
-          test "$(find downloads -maxdepth 1 -type f | wc -l)" -eq 2
-      - name: Commit the two installers to the repository
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Add ImageForge Android APK and Windows EXE"
-          file_pattern: downloads/ImageForge.apk downloads/ImageForge.exe
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: ImageForge ${{ env.RELEASE_TAG }} — Ergin Kaplan
-          tag_name: ${{ env.RELEASE_TAG }}
-          target_commitish: main
-          generate_release_notes: true
-          make_latest: true
-          files: |
-            release-assets/ImageForge-v1.0.0-android-arm64.apk
-            release-assets/ImageForge-v1.0.0-windows-x64.exe
-            release-assets/SHA256SUMS.txt
-          body: |
-            # ImageForge — Ergin Kaplan
-
-            Free, ad-free and local-first image inspection and cleanup.
-
-            ## Downloads
-            - Android: `ImageForge-v1.0.0-android-arm64.apk` (ARM64)
-            - Windows: `ImageForge-v1.0.0-windows-x64.exe` (64-bit)
-
-            SHA-256 checksums are included in `SHA256SUMS.txt`.
-
-            ## Trust and build information
-            These descriptive filenames identify the product, version and target platform; filenames alone do not establish that a file is safe. The Windows executable is currently unsigned and may trigger Microsoft SmartScreen. The Android APK is a debug-signed test package, not a Play Store production-signed package. Verify the checksum and test the application before regular use.
-
-            ## License
-            MIT License — Copyright (c) 2026 Ergin Kaplan.
+          cp "$APK" downloads/ErginImage.apk
+          test -s downloads/ErginImage.apk
+          unzip -t downloads/ErginImage.apk >/dev/null
+          sha256sum downloads/ErginImage.apk | tee downloads/ErginImage.apk.sha256
+      - name: Commit APK to repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/ErginImage.apk downloads/ErginImage.apk.sha256
+          if git diff --cached --quiet; then
+            echo "APK is already up to date."
+            exit 0
+          fi
+          git commit -m "Add ErginImage Android APK"
+          git push
