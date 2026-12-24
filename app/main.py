@@ -106,7 +106,7 @@ KV = r"""
             valign: "top"
             color: (.88, .92, .97, 1)
     Label:
-        text: "OFFLINE BY DESIGN  •  YOUR FILES STAY ON YOUR DEVICE"
+        text: app.license_text
         size_hint_y: None
         height: dp(24)
         font_size: "10sp"
@@ -133,11 +133,13 @@ class ImageForgeApp(App):
     resize_hint = StringProperty("Max edge px (optional)")
     output_hint = StringProperty("Exports are saved to your ImageForge-Export folder.")
     language_text = StringProperty("TR")
+    license_text = StringProperty("© ERGIN KAPLAN  •  FREE TO USE  •  MIT LICENSE")
 
     def toggle_language(self):
         self.language = "tr" if self.language == "en" else "en"
         if self.language == "tr":
             self.language_text = "EN"
+            self.license_text = "© ERGİN KAPLAN  •  ÜCRETSİZ KULLANIM  •  MIT LİSANSI"
             self.subtitle = "Özel görsel inceleme • metadata temizleme • toplu araçlar"
             self.pick_text = "Görsel seç"
             self.clear_text = "Temizle"
@@ -149,6 +151,7 @@ class ImageForgeApp(App):
             self.result_text = "Metadata bilgilerini incelemek, benzer görselleri bulmak veya dosyaları topluca temizlemek için görsel seçin."
         else:
             self.language_text = "TR"
+            self.license_text = "© ERGIN KAPLAN  •  FREE TO USE  •  MIT LICENSE"
             self.subtitle = "Private image inspection • metadata cleanup • batch tools"
             self.pick_text = "Choose images"
             self.clear_text = "Clear"
