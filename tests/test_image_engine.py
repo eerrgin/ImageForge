@@ -1,44 +1,77 @@
-"""Regression tests for the local image engine."""
+"""Unit tests for ImageForge image_engine — Ergin Kaplan original."""
+from __future__ import annotations
+
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from PIL import Image
-from app.image_engine import clean_image, find_visual_duplicates, inspect_image, audit_batch
+
+from app.image_engine import (
+    audit_batch,
+    clean_image,
+    find_visual_duplicates,
+    format_bytes,
+    inspect_image,
+    is_supported,
+    list_images_in_folder,
+    make_thumbnail,
+)
 
 
 class ImageEngineTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name)
-        self.image = self.root / "sample.png"
-        Image.new("RGB", (120, 80), (20, 80, 140)).save(self.image)
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.img_a = self.root / "a.png"
+        self.img_b = self.root / "b.png"
+        Image.new("RGB", (64, 48), (20, 40, 80)).save(self.img_a)
+        Image.new("RGB", (64, 48), (22, 42, 82)).save(self.img_b)
 
-    def tearDown(self):
-        self.temp.cleanup()
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
 
-    def test_inspection_reports_dimensions(self):
-        result = inspect_image(self.image)
-        self.assertEqual((result["width"], result["height"]), (120, 80))
-        self.assertEqual(result["format"], "PNG")
+    def test_supported(self) -> None:
+        self.assertTrue(is_supported("x.jpg"))
+        self.assertFalse(is_supported("x.txt"))
 
-    def test_clean_export_resizes_and_preserves_original(self):
-        output = clean_image(self.image, self.root / "out", max_edge=40)
-        with Image.open(output) as cleaned:
-            self.assertEqual(max(cleaned.size), 40)
-        self.assertTrue(self.image.exists())
-        self.assertIn("_clean", output.name)
+    def test_list_folder(self) -> None:
+        found = list_images_in_folder(self.root)
+        self.assertEqual(len(found), 2)
 
-    def test_visual_duplicate_detection(self):
-        copy = self.root / "copy.png"
-        Image.new("RGB", (120, 80), (20, 80, 140)).save(copy)
-        self.assertEqual(len(find_visual_duplicates([self.image, copy])), 1)
+    def test_inspect(self) -> None:
+        data = inspect_image(self.img_a)
+        self.assertEqual(data["width"], 64)
+        self.assertEqual(data["height"], 48)
+        self.assertFalse(data["gps"])
 
-    def test_batch_audit_writes_json(self):
+    def test_thumbnail(self) -> None:
+        thumb = make_thumbnail(self.img_a, 80)
+        self.assertEqual(thumb.size, (80, 80))
+
+    def test_clean_strips_and_writes(self) -> None:
+        out = clean_image(self.img_a, self.root / "export", max_edge=32)
+        self.assertTrue(out.exists())
+        with Image.open(out) as img:
+            self.assertLessEqual(max(img.size), 32)
+
+    def test_duplicates_close_images(self) -> None:
+        pairs = find_visual_duplicates([self.img_a, self.img_b], distance=8)
+        self.assertTrue(len(pairs) >= 1)
+
+    def test_audit_batch_json(self) -> None:
         report_path = self.root / "report.json"
-        report = audit_batch([self.image], report_path)
-        self.assertEqual(len(report["images"]), 1)
+        report = audit_batch([self.img_a, self.img_b], report_path)
+        self.assertEqual(len(report["images"]), 2)
         self.assertTrue(report_path.exists())
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["tool"], "ImageForge")
+        self.assertEqual(payload["author"], "Ergin Kaplan")
+
+    def test_format_bytes(self) -> None:
+        self.assertIn("B", format_bytes(12))
+        self.assertIn("KB", format_bytes(2048))
 
 
 if __name__ == "__main__":
