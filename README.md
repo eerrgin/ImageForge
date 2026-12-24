@@ -72,7 +72,9 @@ JPEG, PNG, WebP, BMP and TIFF (subject to the installed Pillow codec support).
 
 ## Licensing / Lisans
 
-The original ImageForge source is released under the MIT License. Third-party packages retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Dependency licenses and notices should be reviewed for each distributed build.
+ImageForge is created by **Ergin Kaplan** and is free to use under the **MIT License**. You may use, study, modify and redistribute the original project under the license terms; keep the copyright and license notice with copies or substantial portions. Third-party packages retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Review dependency licenses and notices for each distributed build.
+
+**Copyright (c) 2026 Ergin Kaplan.** ImageForge is intended to be free and ad-free. No paid API or account is required by this source code.
 
 This project is not affiliated with or endorsed by any image editor, camera manufacturer or operating-system vendor.
 
