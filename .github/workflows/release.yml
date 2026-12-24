@@ -1,0 +1,108 @@
+name: ImageForge Release (Android APK + Windows EXE)
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: imageforge-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 100
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+      - name: Install Android build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+          python -m pip install --upgrade pip
+          python -m pip install buildozer cython==0.29.36
+      - name: Build debug APK
+        run: buildozer -v android debug
+      - name: Stage APK
+        run: |
+          mkdir -p release-assets
+          cp bin/*.apk release-assets/ImageForge-Android.apk
+      - name: Upload APK build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageForge-Android-APK
+          path: release-assets/ImageForge-Android.apk
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+      - name: Build Windows executable
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge --collect-all kivy app/main.py
+      - name: Stage EXE
+        run: |
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item dist/ImageForge.exe release-assets/ImageForge-Windows.exe
+      - name: Upload EXE build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImageForge-Windows-EXE
+          path: release-assets/ImageForge-Windows.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish public downloads
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageForge-Android-APK
+          path: release-assets
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ImageForge-Windows-EXE
+          path: release-assets
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ImageForge ${{ github.ref_name }} — Ergin Kaplan
+          generate_release_notes: true
+          make_latest: true
+          files: |
+            release-assets/ImageForge-Android.apk
+            release-assets/ImageForge-Windows.exe
+          body: |
+            # ImageForge — Ergin Kaplan
+
+            Free and ad-free image privacy tools for Android and Windows.
+
+            **Android:** Download ImageForge-Android.apk and install it on your device. You may need to allow installation from your browser or file manager.
+
+            **Windows:** Download ImageForge-Windows.exe and run it. This first release is unsigned, so Windows SmartScreen may display a warning.
+
+            **License:** MIT — Copyright (c) 2026 Ergin Kaplan. Free to use under the MIT License.
+
+            **Important:** Android package is a debug build for initial testing, not a Play Store-signed production release. Test on your device before relying on it.
