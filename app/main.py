@@ -27,13 +27,19 @@ KV = r"""
         Rectangle:
             pos: self.pos
             size: self.size
-    Label:
-        text: "[b]IMAGEFORGE[/b]  [color=55d6be]LOCAL IMAGE LAB[/color]"
-        markup: True
-        font_size: "22sp"
+    BoxLayout:
         size_hint_y: None
         height: dp(42)
-        color: (0.92, .96, 1, 1)
+        spacing: dp(8)
+        Label:
+            text: "[b]IMAGEFORGE[/b]  [color=55d6be]LOCAL IMAGE LAB[/color]"
+            markup: True
+            font_size: "22sp"
+            color: (0.92, .96, 1, 1)
+        Button:
+            text: app.language_text
+            size_hint_x: .24
+            on_release: app.toggle_language()
     Label:
         text: app.subtitle
         font_size: "12sp"
@@ -122,6 +128,32 @@ class ImageForgeApp(App):
     clean_text = StringProperty("Clean & export")
     resize_hint = StringProperty("Max edge px (optional)")
     output_hint = StringProperty("Exports are saved to your ImageForge-Export folder.")
+    language_text = StringProperty("TR")
+
+    def toggle_language(self):
+        self.language = "tr" if self.language == "en" else "en"
+        if self.language == "tr":
+            self.language_text = "EN"
+            self.subtitle = "Özel görsel inceleme • metadata temizleme • toplu araçlar"
+            self.pick_text = "Görsel seç"
+            self.clear_text = "Temizle"
+            self.audit_text = "Gizlilik taraması"
+            self.duplicate_text = "Benzer görselleri bul"
+            self.clean_text = "Temizle ve dışa aktar"
+            self.resize_hint = "Maksimum kenar px (isteğe bağlı)"
+            self.output_hint = "Çıktılar ImageForge-Export klasörüne kaydedilir."
+            self.result_text = "Metadata bilgilerini incelemek, benzer görselleri bulmak veya dosyaları topluca temizlemek için görsel seçin."
+        else:
+            self.language_text = "TR"
+            self.subtitle = "Private image inspection • metadata cleanup • batch tools"
+            self.pick_text = "Choose images"
+            self.clear_text = "Clear"
+            self.audit_text = "Privacy audit"
+            self.duplicate_text = "Find duplicates"
+            self.clean_text = "Clean & export"
+            self.resize_hint = "Max edge px (optional)"
+            self.output_hint = "Exports are saved to your ImageForge-Export folder."
+            self.result_text = "Select images to inspect metadata, detect visual duplicates or clean files in batches."
 
     def build(self):
         self.title = "ImageForge"
@@ -130,11 +162,13 @@ class ImageForgeApp(App):
         return self.root
 
     def pick_files(self):
-        chooser = FileChooserListView(path=str(Path.home()), filters=["*"])
-        popup = Popup(title="Choose image files", content=chooser, size_hint=(.96, .9))
+        start_path = "/storage/emulated/0" if __import__("kivy").utils.platform == "android" else str(Path.home())
+        chooser = FileChooserListView(path=start_path, filters=["*"])
+        popup_title = "Görsel dosyalarını seçin" if self.language == "tr" else "Choose image files"
+        popup = Popup(title=popup_title, content=chooser, size_hint=(.96, .9))
         buttons = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(8))
-        choose = Button(text="Add selected")
-        cancel = Button(text="Cancel")
+        choose = Button(text="Seçilenleri ekle" if self.language == "tr" else "Add selected")
+        cancel = Button(text="İptal" if self.language == "tr" else "Cancel")
         buttons.add_widget(choose)
         buttons.add_widget(cancel)
         panel = BoxLayout(orientation="vertical")
@@ -155,16 +189,16 @@ class ImageForgeApp(App):
     def clear_files(self):
         self.files = []
         self._update_summary()
-        self.result_text = "Selection cleared."
+        self.result_text = "Seçim temizlendi." if self.language == "tr" else "Selection cleared."
 
     def _update_summary(self):
         self.file_summary = f"{len(self.files)} image(s) selected"
 
     def _working(self, function, success_prefix):
         if not self.files:
-            self.result_text = "Please choose at least one supported image."
+            self.result_text = "Lütfen en az bir desteklenen görsel seçin." if self.language == "tr" else "Please choose at least one supported image."
             return
-        self.result_text = "Working locally…"
+        self.result_text = "Cihazda işleniyor…" if self.language == "tr" else "Working locally…"
 
         def task():
             try:
