@@ -7,6 +7,9 @@ from kivy.clock import Clock
 from kivy.lang import Builder
 from kivy.metrics import dp
 from kivy.utils import platform
+
+if platform == "android":
+    from android.permissions import request_permissions
 from kivy.properties import StringProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.popup import Popup
@@ -155,6 +158,10 @@ class ImageForgeApp(App):
             self.resize_hint = "Max edge px (optional)"
             self.output_hint = "Exports are saved to your ImageForge-Export folder."
             self.result_text = "Select images to inspect metadata, detect visual duplicates or clean files in batches."
+
+    def on_start(self):
+        if platform == "android":
+            request_permissions(["android.permission.READ_MEDIA_IMAGES", "android.permission.READ_EXTERNAL_STORAGE"])
 
     def build(self):
         self.title = "ImageForge"
