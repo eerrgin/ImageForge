@@ -1,10 +1,8 @@
-name: ImageForge Release (Android APK + Windows EXE)
+name: ImageForge — Verified installers
 
 on:
-  # A workflow-file or build-configuration update starts a fresh release build.
   push:
-    branches: ["main"]
-    tags: ["v*"]
+    branches: [main]
     paths:
       - ".github/workflows/release.yml"
       - "buildozer.spec"
@@ -13,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release version, for example v1.0.0"
+        description: "Release tag (for example v1.0.0)"
         required: true
         default: "v1.0.0"
         type: string
@@ -21,142 +19,136 @@ on:
 permissions:
   contents: write
 
-# A fresh run replaces an older stuck run instead of waiting behind it.
+# A new clean build supersedes any older queued or running release build.
 concurrency:
   group: imageforge-release
   cancel-in-progress: true
 
 jobs:
   android:
-    name: Build Android APK
+    name: Build Android APK (arm64)
     runs-on: ubuntu-22.04
     timeout-minutes: 100
     steps:
-      - name: Check out source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install Android build dependencies
-        shell: bash
+      - name: Install build dependencies
         run: |
-          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           python -m pip install --upgrade pip
-          python -m pip install buildozer cython==0.29.36
-
-          # Buildozer owns and uses this SDK directory; install tools there,
-          # not in the runner's unrelated preinstalled Android SDK.
-          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROIDSDK=$SDK_ROOT" >> "$GITHUB_ENV"
-          # Bootstrap Buildozer's SDK directory before installing packages.
-          buildozer android update
-          SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager 2>/dev/null | head -n 1 || true)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "Buildozer sdkmanager not found under $SDK_ROOT"
-            find "$HOME/.buildozer/android/platform" -maxdepth 5 -type f -name sdkmanager -print || true
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses || true
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          test -x "$SDK_ROOT/build-tools/35.0.0/aidl"
-
-      - name: Build debug APK
-        run: buildozer -v android debug
-
-      - name: Stage APK
+          python -m pip install buildozer==1.5.0 cython==0.29.36
+      - name: Configure Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p release-assets
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android sdkmanager not found in $SDK_ROOT"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROIDSDK=$SDK_ROOT" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$SDK_ROOT/build-tools/35.0.0/aidl"
+      - name: Build APK
+        run: buildozer -v android debug
+      - name: Stage and validate APK
+        id: stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*//p' buildozer.spec | head -n 1)"
           APK="$(find bin -maxdepth 1 -type f -name '*.apk' | head -n 1)"
-          test -n "$APK"
-          cp "$APK" release-assets/ImageForge-Android.apk
-          test -s release-assets/ImageForge-Android.apk
-
-      - name: Upload APK build
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          test -n "$VERSION" && test -n "$APK"
+          mkdir -p release-assets
+          FILE="ImageForge-v${VERSION}-android-arm64.apk"
+          cp "$APK" "release-assets/$FILE"
+          unzip -t "release-assets/$FILE" >/dev/null
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
         with:
-          name: ImageForge-Android-APK
-          path: release-assets/ImageForge-Android.apk
+          name: ImageForge-Android-v${{ steps.stage.outputs.version }}
+          path: release-assets/*.apk
           if-no-files-found: error
           retention-days: 14
 
   windows:
-    name: Build Windows EXE
+    name: Build Windows executable (x64)
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - name: Check out source
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install dependencies
+      - name: Install build dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pyinstaller
-
-      - name: Build Windows executable
+      - name: Build executable
         shell: pwsh
         run: |
           Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
           Remove-Item -Force ImageForge.spec -ErrorAction SilentlyContinue
           pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge app/main.py
-
-      - name: Stage EXE
+          if (!(Test-Path "dist/ImageForge.exe")) { throw "PyInstaller did not create dist/ImageForge.exe" }
+      - name: Stage executable
+        id: stage
         shell: pwsh
         run: |
+          $Version = (Select-String -Path buildozer.spec -Pattern '^version\s*=\s*(.+)$').Matches[0].Groups[1].Value.Trim()
           New-Item -ItemType Directory -Force release-assets | Out-Null
-          if (!(Test-Path "dist/ImageForge.exe")) { throw "PyInstaller did not create dist/ImageForge.exe" }
-          Copy-Item dist/ImageForge.exe release-assets/ImageForge-Windows.exe
-
-      - name: Upload EXE build
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          $File = "ImageForge-v$Version-windows-x64.exe"
+          Copy-Item dist/ImageForge.exe "release-assets/$File"
+          if ((Get-Item "release-assets/$File").Length -lt 1MB) { throw "Executable is unexpectedly small" }
+          "version=$Version" >> $env:GITHUB_OUTPUT
+          "file=$File" >> $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@v4
         with:
-          name: ImageForge-Windows-EXE
-          path: release-assets/ImageForge-Windows.exe
+          name: ImageForge-Windows-v${{ steps.stage.outputs.version }}
+          path: release-assets/*.exe
           if-no-files-found: error
           retention-days: 14
 
   publish:
-    name: Publish public downloads
+    name: Publish only after both builds pass
     needs: [android, windows]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       RELEASE_TAG: ${{ inputs.release_tag || (github.ref_type == 'branch' && 'v1.0.0') || github.ref_name }}
     steps:
-      - name: Download Android artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - name: Download Android package
+        uses: actions/download-artifact@v4
         with:
-          name: ImageForge-Android-APK
+          name: ImageForge-Android-v1.0.0
           path: release-assets
-
-      - name: Download Windows artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - name: Download Windows package
+        uses: actions/download-artifact@v4
         with:
-          name: ImageForge-Windows-EXE
+          name: ImageForge-Windows-v1.0.0
           path: release-assets
-
-      - name: Verify both installers
+      - name: Verify packages and generate checksums
+        shell: bash
         run: |
-          test -s release-assets/ImageForge-Android.apk
-          test -s release-assets/ImageForge-Windows.exe
-          ls -lh release-assets
-
+          set -euo pipefail
+          APK="release-assets/ImageForge-v1.0.0-android-arm64.apk"
+          EXE="release-assets/ImageForge-v1.0.0-windows-x64.exe"
+          test -s "$APK"
+          test -s "$EXE"
+          unzip -t "$APK" >/dev/null
+          sha256sum "$APK" "$EXE" > release-assets/SHA256SUMS.txt
+          cat release-assets/SHA256SUMS.txt
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8
+        uses: softprops/action-gh-release@v2
         with:
           name: ImageForge ${{ env.RELEASE_TAG }} — Ergin Kaplan
           tag_name: ${{ env.RELEASE_TAG }}
@@ -164,17 +156,22 @@ jobs:
           generate_release_notes: true
           make_latest: true
           files: |
-            release-assets/ImageForge-Android.apk
-            release-assets/ImageForge-Windows.exe
+            release-assets/ImageForge-v1.0.0-android-arm64.apk
+            release-assets/ImageForge-v1.0.0-windows-x64.exe
+            release-assets/SHA256SUMS.txt
           body: |
             # ImageForge — Ergin Kaplan
 
-            Free and ad-free image privacy tools for Android and Windows.
+            Free, ad-free and local-first image inspection and cleanup.
 
-            **Android:** Download ImageForge-Android.apk and install it on your device. You may need to allow installation from your browser or file manager.
+            ## Downloads
+            - Android: `ImageForge-v1.0.0-android-arm64.apk` (ARM64)
+            - Windows: `ImageForge-v1.0.0-windows-x64.exe` (64-bit)
 
-            **Windows:** Download ImageForge-Windows.exe and run it. This first release is unsigned, so Windows SmartScreen may display a warning.
+            SHA-256 checksums are included in `SHA256SUMS.txt`.
 
-            **License:** MIT — Copyright (c) 2026 Ergin Kaplan. Free to use under the MIT License.
+            ## Trust and build information
+            These descriptive filenames identify the product, version and target platform; filenames alone do not establish that a file is safe. The Windows executable is currently unsigned and may trigger Microsoft SmartScreen. The Android APK is a debug-signed test package, not a Play Store production-signed package. Verify the checksum and test the application before regular use.
 
-            **Important:** Android package is a debug build for initial testing, not a Play Store-signed production release. Test on your device before relying on it.
+            ## License
+            MIT License — Copyright (c) 2026 Ergin Kaplan.
