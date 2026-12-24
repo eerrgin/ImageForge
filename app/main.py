@@ -6,6 +6,7 @@ from kivy.app import App
 from kivy.clock import Clock
 from kivy.lang import Builder
 from kivy.metrics import dp
+from kivy.utils import platform
 from kivy.properties import StringProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.popup import Popup
@@ -162,8 +163,8 @@ class ImageForgeApp(App):
         return self.root
 
     def pick_files(self):
-        start_path = "/storage/emulated/0" if __import__("kivy").utils.platform == "android" else str(Path.home())
-        chooser = FileChooserListView(path=start_path, filters=["*"])
+        start_path = "/storage/emulated/0" if platform == "android" else str(Path.home())
+        chooser = FileChooserListView(path=start_path, filters=["*"], multiselect=True)
         popup_title = "Görsel dosyalarını seçin" if self.language == "tr" else "Choose image files"
         popup = Popup(title=popup_title, content=chooser, size_hint=(.96, .9))
         buttons = BoxLayout(size_hint_y=None, height=dp(46), spacing=dp(8))
@@ -211,13 +212,17 @@ class ImageForgeApp(App):
     def run_audit(self):
         def action():
             report = audit_batch(self.files, self.output_dir / "privacy-audit.json")
-            lines = [f"{len(report['images'])} image(s) inspected."]
-            lines.append(f"GPS metadata detected in: {len(report['gps_files'])} file(s).")
+            if self.language == "tr":
+                lines = [f"{len(report['images'])} görsel incelendi."]
+                lines.append(f"GPS konum verisi bulunan dosya: {len(report['gps_files'])}.")
+            else:
+                lines = [f"{len(report['images'])} image(s) inspected."]
+                lines.append(f"GPS metadata detected in: {len(report['gps_files'])} file(s).")
             for item in report["images"]:
                 if "error" not in item:
-                    flags = ", ".join(item["metadata"].keys()) or "No common EXIF fields found"
+                    flags = ", ".join(item["metadata"].keys()) or ("Yaygın EXIF alanı bulunamadı" if self.language == "tr" else "No common EXIF fields found")
                     lines.append(f"• {item['file']} — {item['width']}×{item['height']} — {flags}")
-            lines.append(f"Report: {self.output_dir / 'privacy-audit.json'}")
+            lines.append(("Rapor: " if self.language == "tr" else "Report: ") + str(self.output_dir / "privacy-audit.json"))
             return "\n".join(lines)
         self._working(action, "[b]PRIVACY AUDIT[/b]\n")
 
