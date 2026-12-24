@@ -36,7 +36,7 @@ jobs:
           mkdir -p release-assets
           cp bin/*.apk release-assets/ImageForge-Android.apk
       - name: Upload APK build
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ImageForge-Android-APK
           path: release-assets/ImageForge-Android.apk
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download Android artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: ImageForge-Android-APK
           path: release-assets
@@ -86,7 +86,7 @@ jobs:
           name: ImageForge-Windows-EXE
           path: release-assets
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8
         with:
           name: ImageForge ${{ github.ref_name }} — Ergin Kaplan
           generate_release_notes: true
