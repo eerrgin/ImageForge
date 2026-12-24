@@ -1,9 +1,7 @@
-name: Windows EXE
+name: Windows build (manual)
 
 on:
   workflow_dispatch:
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: read
@@ -11,20 +9,34 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install dependencies
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller
+          python -m pip install -r requirements.txt pyinstaller
       - name: Build executable
-        run: pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge --collect-all kivy app/main.py
-      - name: Upload EXE
-        uses: actions/upload-artifact@v4
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
+          Remove-Item -Force ImageForge.spec -ErrorAction SilentlyContinue
+          pyinstaller --noconfirm --clean --onefile --windowed --name ImageForge app/main.py
+          if (!(Test-Path "dist/ImageForge.exe")) { throw "PyInstaller did not create dist/ImageForge.exe" }
+      - name: Stage versioned executable
+        shell: pwsh
+        run: |
+          $Version = (Select-String -Path buildozer.spec -Pattern '^version\s*=\s*(.+)$').Matches[0].Groups[1].Value.Trim()
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item dist/ImageForge.exe "release-assets/ImageForge-v$Version-windows-x64.exe"
+          if ((Get-Item "release-assets/ImageForge-v$Version-windows-x64.exe").Length -lt 1MB) { throw "Executable is unexpectedly small" }
+      - uses: actions/upload-artifact@v4
         with:
-          name: ImageForge-Windows-EXE
-          path: dist/ImageForge.exe
+          name: ImageForge-Windows-v1.0.0
+          path: release-assets/*.exe
           if-no-files-found: error
+          retention-days: 14
