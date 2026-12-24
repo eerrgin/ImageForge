@@ -5,15 +5,16 @@ package.domain = org.eerrgin
 source.dir = .
 source.include_exts = py,kv,png,jpg,jpeg,webp,txt,json
 version = 1.0.0
-requirements = python3==3.12.10,hostpython3==3.12.10,kivy,pillow
+requirements = python3==3.12.10,hostpython3==3.12.10,kivy==2.3.1,pillow
 orientation = portrait
 fullscreen = 0
 android.permissions = READ_MEDIA_IMAGES,READ_EXTERNAL_STORAGE
 android.api = 35
-android.build_tools_version = 35.0.0
-android.minapi = 24
+android.ndk = 28c
+android.minapi = 26
 android.archs = arm64-v8a
 android.accept_sdk_license = True
+android.release_artifact = apk
 p4a.bootstrap = sdl2
 p4a.branch = master
 
