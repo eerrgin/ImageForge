@@ -1,7 +1,6 @@
 """Local image inspection, privacy cleanup, resizing and duplicate detection."""
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Iterable
@@ -35,14 +34,10 @@ def inspect_image(path: str | Path) -> dict:
         image = ImageOps.exif_transpose(source)
         metadata = _safe_exif(source)
         return {
-            "file": file.name,
-            "path": str(file),
+            "file": file.name, "path": str(file),
             "format": source.format or file.suffix.lstrip(".").upper(),
-            "width": image.width,
-            "height": image.height,
-            "mode": image.mode,
-            "bytes": file.stat().st_size,
-            "metadata": metadata,
+            "width": image.width, "height": image.height, "mode": image.mode,
+            "bytes": file.stat().st_size, "metadata": metadata,
             "gps": "GPS location" in metadata,
         }
 
@@ -83,6 +78,9 @@ def clean_image(source_path: str | Path, output_dir: str | Path,
     output_dir.mkdir(parents=True, exist_ok=True)
     with Image.open(source_path) as opened:
         image = ImageOps.exif_transpose(opened).copy()
+        # PIL may retain source metadata in Image.info after copying.
+        # Clear it explicitly before encoding the new output.
+        image.info.clear()
         if max_edge > 0 and max(image.size) > max_edge:
             image.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
         fmt = output_format.upper()
@@ -111,5 +109,7 @@ def audit_batch(paths: Iterable[str | Path], output_file: str | Path | None = No
     report = {"tool": "ImageForge", "images": records,
               "gps_files": [r["file"] for r in records if r.get("gps")]}
     if output_file:
-        Path(output_file).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        output_path = Path(output_file)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return report
