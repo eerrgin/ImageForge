@@ -126,9 +126,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  browser:
+    name: Package browser-based Lab
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage standalone browser tool
+        run: |
+          mkdir -p release-assets
+          cp browser-lab.html release-assets/ImageForge-Browser-Lab.html
+          test -s release-assets/ImageForge-Browser-Lab.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageForge-Browser-Lab
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
     name: Publish GitHub Release
-    needs: [windows, android]
+    needs: [windows, android, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -143,7 +161,7 @@ jobs:
       - name: Verify files
         run: |
           set -euo pipefail
-          for file in ErginImage.apk ImageForge-Android.apk ImageForge.exe ImageForge-Windows.exe ANDROID-SHA256SUMS.txt WINDOWS-SHA256SUMS.txt; do
+          for file in ErginImage.apk ImageForge-Android.apk ImageForge.exe ImageForge-Windows.exe ImageForge-Browser-Lab.html ANDROID-SHA256SUMS.txt WINDOWS-SHA256SUMS.txt; do
             test -s "release-assets/$file"
           done
           (cd release-assets && sha256sum -c ANDROID-SHA256SUMS.txt && sha256sum -c WINDOWS-SHA256SUMS.txt)
@@ -162,6 +180,7 @@ jobs:
             release-assets/ImageForge-Android.apk
             release-assets/ImageForge.exe
             release-assets/ImageForge-Windows.exe
+            release-assets/ImageForge-Browser-Lab.html
             release-assets/ANDROID-SHA256SUMS.txt
             release-assets/WINDOWS-SHA256SUMS.txt
           body: |
@@ -172,6 +191,8 @@ jobs:
             ### Indir
             - **Android (ARM64):** ErginImage.apk
             - **Windows (x64):** ImageForge.exe
+            - **Tarayıcı (deneysel):** https://htmlpreview.github.io/?https://raw.githubusercontent.com/eerrgin/ImageForge/main/browser-lab.html
+            - **Tarayıcı dosyası:** ImageForge-Browser-Lab.html (indirip tarayıcıda açabilirsiniz)
 
             ### Notlar
             - Android debug imzali test derlemesidir.
