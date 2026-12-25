@@ -126,6 +126,39 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  linux:
+    name: Build experimental Linux Lab (x86_64)
+    needs: [test]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install desktop dependencies and PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-desktop.txt pyinstaller==6.16.0
+      - name: Build Linux executable
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --name imageforge-linux-lab --collect-all PIL linux_lab.py
+          test -s dist/imageforge-linux-lab
+          chmod +x dist/imageforge-linux-lab
+      - name: Package experimental Linux tool
+        run: |
+          mkdir -p release-assets/linux-lab
+          cp dist/imageforge-linux-lab release-assets/linux-lab/imageforge-linux-lab
+          cp docs/LINUX_EXPERIMENTAL.md release-assets/linux-lab/README-LINUX.md
+          tar -C release-assets/linux-lab -czf release-assets/ImageForge-Linux-Lab.tar.gz .
+          (cd release-assets && sha256sum ImageForge-Linux-Lab.tar.gz > LINUX-SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageForge-Linux-x86_64-Experimental
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
     name: Publish GitHub Release
     needs: [windows, android, linux]
@@ -165,7 +198,7 @@ jobs:
             release-assets/ANDROID-SHA256SUMS.txt
             release-assets/WINDOWS-SHA256SUMS.txt\n            release-assets/ImageForge-Linux-Lab.tar.gz\n            release-assets/LINUX-SHA256SUMS.txt
           body: |
-            ## ImageForge v1.1.0 — Ergin Kaplan
+            ## ImageForge v1.2.0 — Ergin Kaplan
 
             Ozgun yerel galeri ve gizlilik araclari.
 
@@ -176,4 +209,4 @@ jobs:
             ### Notlar
             - Android debug imzali test derlemesidir.
             - Windows imzasizdir; SmartScreen uyarisi cikabilir.
-            - SHA-256 dosyalari ektedir.
+            - Linux Lab deneysel bir ilk sürümdür ve Linux x86_64 hedefler.\n            - SHA-256 dosyalari ektedir.
