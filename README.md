@@ -25,11 +25,14 @@ Desteklenen biçimler: JPEG, PNG, WebP, BMP, TIFF, GIF.
 
 ## Resmî indirmeler / Official downloads
 
-CI her `main` güncellemesinde APK ve EXE üretir; doğrulama geçince Release’e yükler.
+CI her `main` güncellemesinde APK, EXE ve deneysel Linux aracını üretir; doğrulama geçince Release’e yükler.
 
 - **Son sürüm:** https://github.com/eerrgin/ImageForge/releases/latest
 - **Android (ARM64):** [ErginImage.apk](https://github.com/eerrgin/ImageForge/releases/latest/download/ErginImage.apk)
-- **Windows (x64):** [ImageForge.exe](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge.exe)\n- **Linux (x86_64, experimental):** [ImageForge-Linux-Lab.tar.gz](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge-Linux-Lab.tar.gz)\n\nLinux Lab is an experimental command-line companion for metadata/GPS audits, clean exports, and visual-similarity scans. See [Linux guide](docs/LINUX_EXPERIMENTAL.md). Keep originals and verify exported files.
+- **Windows (x64):** [ImageForge.exe](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge.exe)
+- **Linux (x86_64, experimental):** [ImageForge-Linux-Lab.tar.gz](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge-Linux-Lab.tar.gz)
+
+Linux Lab is an experimental command-line companion for metadata/GPS audits, clean exports, and visual-similarity scans. See [Linux guide](docs/LINUX_EXPERIMENTAL.md). Keep originals and verify exported files.
 
 Android debug imzalı test derlemesidir (Play Store üretim imzası değildir). Windows imzasızdır; SmartScreen uyarısı çıkabilir. Kullanmadan önce kendi cihazınızda deneyin.
 
@@ -79,7 +82,11 @@ Windows paketi **Kivy kullanmaz** (PyInstaller + Tkinter daha stabil). Android p
 
 ## Yerel derleme / Local build
 
-### Linux Lab (experimental)\n\nA native Linux x86_64 command-line companion is built in CI. See [docs/LINUX_EXPERIMENTAL.md](docs/LINUX_EXPERIMENTAL.md) for usage and limitations.\n\n### Windows EXE
+### Linux Lab (experimental)
+
+A native Linux x86_64 command-line companion is built in CI. See [docs/LINUX_EXPERIMENTAL.md](docs/LINUX_EXPERIMENTAL.md) for usage and limitations.
+
+### Windows EXE
 
 ```bash
 python -m pip install -r requirements-desktop.txt pyinstaller
