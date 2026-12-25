@@ -152,7 +152,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.2.0
-          name: ImageForge v1.2.0 — Gallery + Privacy + Experimental Linux Lab
+          name: ImageForge v1.2.0 — Gallery + Privacy + Browser Lab
           target_commitish: main
           make_latest: true
           generate_release_notes: true
