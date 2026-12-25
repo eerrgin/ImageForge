@@ -1,7 +1,7 @@
 # ImageForge
 
-**Yerel galeri + gizlilik araçları · Windows, Linux & Android**  
-**Local gallery + privacy tools · Windows, Linux & Android**
+**Yerel galeri + gizlilik araçları · Windows, Android & Browser**  
+**Local gallery + privacy tools · Windows, Android & Browser**
 
 Özgün eser · **Ergin Kaplan** · MIT License · 2026
 
@@ -25,14 +25,14 @@ Desteklenen biçimler: JPEG, PNG, WebP, BMP, TIFF, GIF.
 
 ## Resmî indirmeler / Official downloads
 
-CI her `main` güncellemesinde APK, EXE ve deneysel Linux aracını üretir; doğrulama geçince Release’e yükler.
+CI her `main` güncellemesinde Android APK ve Windows EXE üretir; tarayıcı aracı ayrıca kurulum gerektirmeden açılır.
 
 - **Son sürüm:** https://github.com/eerrgin/ImageForge/releases/latest
 - **Android (ARM64):** [ErginImage.apk](https://github.com/eerrgin/ImageForge/releases/latest/download/ErginImage.apk)
 - **Windows (x64):** [ImageForge.exe](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge.exe)
-- **Linux (x86_64, experimental):** [ImageForge-Linux-Lab.tar.gz](https://github.com/eerrgin/ImageForge/releases/latest/download/ImageForge-Linux-Lab.tar.gz)
+- **Tarayıcı aracı (deneysel):** [ImageForge Browser Lab'i aç](https://htmlpreview.github.io/?https://raw.githubusercontent.com/eerrgin/ImageForge/main/browser-lab.html)
 
-Linux Lab is an experimental command-line companion for metadata/GPS audits, clean exports, and visual-similarity scans. See [Linux guide](docs/LINUX_EXPERIMENTAL.md). Keep originals and verify exported files.
+Browser Lab Linux, Windows, macOS ve mobil tarayıcılarda çalışacak şekilde hazırlanmış tek HTML dosyasıdır. Kurulum, EXE veya indirme gerekmez. Görseller tarayıcı içinde işlenir; sunucuya yüklenmez. Deneysel sürümdür.
 
 Android debug imzalı test derlemesidir (Play Store üretim imzası değildir). Windows imzasızdır; SmartScreen uyarısı çıkabilir. Kullanmadan önce kendi cihazınızda deneyin.
 
@@ -70,7 +70,7 @@ python -m unittest discover -s tests -v
 
 ```
 main.py              # Android → Kivy UI
-desktop_main.py      # Windows/Linux → Tkinter gallery (PyInstaller)
+desktop_main.py      # Windows → Tkinter gallery (PyInstaller)
 app/image_engine.py  # Ortak motor (orijinal)
 app/desktop_ui.py    # Galeri arayüzü
 app/android_ui.py    # Mobil arayüz
@@ -81,10 +81,6 @@ Windows paketi **Kivy kullanmaz** (PyInstaller + Tkinter daha stabil). Android p
 ---
 
 ## Yerel derleme / Local build
-
-### Linux Lab (experimental)
-
-A native Linux x86_64 command-line companion is built in CI. See [docs/LINUX_EXPERIMENTAL.md](docs/LINUX_EXPERIMENTAL.md) for usage and limitations.
 
 ### Windows EXE
 
