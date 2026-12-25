@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111315">
+<title>ImageForge Browser Lab · Experimental</title>
+<style>
+:root{color-scheme:dark;--bg:#111315;--panel:#191d20;--line:#2a3236;--text:#e8eceb;--muted:#99a5a3;--accent:#b7d8c9;--accent2:#6eaa91;--warn:#e9c98b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -15%,#263b35 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:900px;margin:0 auto;padding:34px 20px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:38px}.brand{font-weight:750;letter-spacing:.12em;font-size:13px;color:var(--accent)}.tag{border:1px solid #66563a;color:var(--warn);padding:5px 10px;border-radius:99px;font-size:11px;letter-spacing:.1em}
+h1{font-size:clamp(34px,7vw,58px);line-height:1.03;letter-spacing:-.045em;margin:0 0 15px;font-weight:650}.intro{color:var(--muted);max-width:620px;margin:0 0 28px}.notice{border:1px solid #55472f;background:#211e18;color:#ddc99f;padding:12px 15px;border-radius:12px;font-size:13px;margin:22px 0 25px}
+.panel{background:linear-gradient(145deg,#1b2022,#171a1c);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0}.panel h2{font-size:16px;margin:0 0 16px}.drop{display:block;border:1px dashed #52635d;background:#151a19;border-radius:14px;padding:30px 18px;text-align:center;cursor:pointer;transition:.2s}.drop:hover,.drop.drag{border-color:var(--accent2);background:#19231f}.drop strong{display:block;font-size:17px;margin-bottom:4px}.drop span{font-size:13px;color:var(--muted)}input[type=file]{display:none}
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}.field input,.field select{width:100%;background:#101415;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit}.field input[type=range]{padding:0;accent-color:var(--accent2)}.range-line{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}button,.download{border:0;border-radius:10px;padding:11px 17px;background:var(--accent);color:#14201a;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}button:disabled{opacity:.4;cursor:not-allowed}.secondary{background:#252d2f;color:var(--text);border:1px solid var(--line)}.status{font-size:13px;color:var(--muted);margin-top:13px;min-height:20px}.results{display:grid;gap:10px}.item{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px;background:#141819;border:1px solid var(--line);border-radius:12px}.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#252b2d}.filename{font-size:13px;overflow-wrap:anywhere}.meta{font-size:11px;color:var(--muted)}.small{font-size:12px;color:var(--muted)}footer{margin-top:35px;color:#77827f;font-size:12px}
+@media(max-width:600px){main{padding:24px 14px 50px}.panel{padding:16px}.controls{grid-template-columns:1fr}.item{grid-template-columns:52px minmax(0,1fr)}.thumb{width:52px;height:52px}.item .download{grid-column:2;justify-self:start;padding:8px 12px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">IMAGEFORGE / LAB</div><span class="tag">EXPERIMENTAL · DENEYSEL</span></div>
+  <h1>Görsellerini<br>temizle. Kontrol sende.</h1>
+  <p class="intro">Tarayıcıda çalışan küçük bir görsel aracı. Fotoğrafları yeniden boyutlandır, formatını dönüştür ve dışa aktarırken EXIF/GPS gibi gömülü metadata bilgilerini kaldır.</p>
+  <div class="notice"><strong>Deneysel sürüm.</strong> Dosyalar bu sayfadan sunucuya gönderilmez; işlem cihazındaki tarayıcıda yapılır. Orijinaller değiştirilmez. Sonuçları kontrol etmeden orijinalleri silme.</div>
+  <section class="panel">
+    <h2>01 / Görselleri seç</h2>
+    <label class="drop" id="drop">
+      <strong>Dosyaları buraya bırak</strong>
+      <span>veya seçmek için dokun · JPEG, PNG, WebP, BMP</span>
+      <input id="files" type="file" accept="image/jpeg,image/png,image/webp,image/bmp" multiple>
+    </label>
+    <div class="status" id="fileStatus">Henüz dosya seçilmedi.</div>
+  </section>
+  <section class="panel">
+    <h2>02 / Dışa aktarma ayarları</h2>
+    <div class="controls">
+      <div class="field"><label for="format">Çıktı formatı</label><select id="format"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></div>
+      <div class="field"><label for="edge">Maksimum kenar (piksel)</label><select id="edge"><option value="0">Orijinal boyut</option><option value="3840">3840 px</option><option value="2560" selected>2560 px</option><option value="1920">1920 px</option><option value="1280">1280 px</option><option value="800">800 px</option></select></div>
+      <div class="field"><label for="quality">JPEG / WebP kalitesi</label><input id="quality" type="range" min="55" max="100" value="90"><div class="range-line"><span>Daha küçük dosya</span><strong id="qualityValue">90%</strong><span>Daha yüksek kalite</span></div></div>
+      <div class="field"><label>İşlem</label><div class="small" style="padding:10px 0">Yeniden kodlama sırasında metadata dışa aktarılmaz. PNG şeffaflığı korunur; JPEG şeffaf alanları beyaz zemine dönüştürür.</div></div>
+    </div>
+    <div class="actions"><button id="process" disabled>Görselleri işle</button><button class="secondary" id="clear" disabled>Temizle</button></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+  <section class="panel">
+    <h2>03 / Dışa aktarılan dosyalar</h2>
+    <div class="results" id="results"><p class="small">İşlenen dosyalar burada görünecek.</p></div>
+  </section>
+  <footer>ImageForge Browser Lab · v0.1.0 · Deneysel araç. İşleme tamamen yereldir; tarayıcı uyumluluğu ve çıktı kalitesi cihaza göre değişebilir.</footer>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let selected = [];
+  let outputs = [];
+  const supported = new Set(["image/jpeg","image/png","image/webp","image/bmp"]);
+  const fmtExt = type => type === "image/jpeg" ? "jpg" : type.split("/")[1];
+  const sizeText = n => n < 1024 ? n+" B" : n < 1048576 ? (n/1024).toFixed(1)+" KB" : (n/1048576).toFixed(2)+" MB";
+  function update() {
+    $("fileStatus").textContent = selected.length ? selected.length+" görsel seçildi · "+sizeText(selected.reduce((a,f)=>a+f.size,0)) : "Henüz dosya seçilmedi.";
+    $("process").disabled = !selected.length;
+    $("clear").disabled = !selected.length && !outputs.length;
+  }
+  function choose(files) {
+    const valid = [...files].filter(f => supported.has(f.type));
+    const skipped = files.length-valid.length;
+    selected = valid;
+    outputs.forEach(o => URL.revokeObjectURL(o.url)); outputs=[];
+    $("results").innerHTML = '<p class="small">İşlenen dosyalar burada görünecek.</p>';
+    $("status").textContent = skipped ? skipped+" desteklenmeyen dosya atlandı." : "";
+    update();
+  }
+  $("files").addEventListener("change", e => choose(e.target.files));
+  $("drop").addEventListener("dragover", e => {e.preventDefault();$("drop").classList.add("drag");});
+  $("drop").addEventListener("dragleave", () => $("drop").classList.remove("drag"));
+  $("drop").addEventListener("drop", e => {e.preventDefault();$("drop").classList.remove("drag");choose(e.dataTransfer.files);});
+  $("quality").addEventListener("input", () => $("qualityValue").textContent=$("quality").value+"%");
+  $("clear").addEventListener("click", () => {selected=[];outputs.forEach(o=>URL.revokeObjectURL(o.url));outputs=[];$("files").value="";$("results").innerHTML='<p class="small">İşlenen dosyalar burada görünecek.</p>';$("status").textContent="";update();});
+  function canvasBlob(canvas,type,quality) {
+    return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Tarayıcı görseli dışa aktaramadı.")),type,quality));
+  }
+  async function processFile(file) {
+    const bitmap = await createImageBitmap(file);
+    try {
+      const max = Number($("edge").value);
+      const scale = max > 0 ? Math.min(1,max/Math.max(bitmap.width,bitmap.height)) : 1;
+      const width = Math.max(1,Math.round(bitmap.width*scale));
+      const height = Math.max(1,Math.round(bitmap.height*scale));
+      const canvas = document.createElement("canvas"); canvas.width=width; canvas.height=height;
+      const ctx=canvas.getContext("2d",{alpha:true});
+      const type=$("format").value;
+      if(type==="image/jpeg"){ctx.fillStyle="#fff";ctx.fillRect(0,0,width,height);}
+      ctx.drawImage(bitmap,0,0,width,height);
+      const blob=await canvasBlob(canvas,type,Number($("quality").value)/100);
+      const name=file.name.replace(/\.[^.]+$/,"");
+      const outName=name+"-imageforge."+fmtExt(blob.type || type);
+      return {name:outName,blob,width,height,url:URL.createObjectURL(blob),original:file.name,bytes:file.size};
+    } finally {bitmap.close();}
+  }
+  function render() {
+    $("results").innerHTML="";
+    outputs.forEach(o=>{
+      const row=document.createElement("div");row.className="item";
+      const img=document.createElement("img");img.className="thumb";img.src=o.url;img.alt="";
+      const info=document.createElement("div");
+      const name=document.createElement("div");name.className="filename";name.textContent=o.name;
+      const meta=document.createElement("div");meta.className="meta";meta.textContent=o.width+" × "+o.height+" · "+sizeText(o.blob.size)+" (önce "+sizeText(o.bytes)+")";
+      info.append(name,meta);
+      const a=document.createElement("a");a.className="download";a.href=o.url;a.download=o.name;a.textContent="İndir";
+      row.append(img,info,a);$("results").append(row);
+    });
+  }
+  $("process").addEventListener("click", async ()=>{
+    $("process").disabled=true;$("status").textContent="İşleniyor…";outputs.forEach(o=>URL.revokeObjectURL(o.url));outputs=[];
+    for(let i=0;i<selected.length;i++){
+      try {outputs.push(await processFile(selected[i]));$("status").textContent=(i+1)+" / "+selected.length+" görsel işlendi…";render();}
+      catch(err){$("status").textContent=selected[i].name+": "+err.message;}
+    }
+    $("status").textContent=outputs.length+" / "+selected.length+" görsel hazır. Her dosyayı yanındaki İndir bağlantısıyla kaydet.";
+    $("process").disabled=false;update();
+  });
+  update();
+})();
+</script>
+</body>
+</html>
