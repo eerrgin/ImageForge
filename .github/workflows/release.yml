@@ -1,4 +1,4 @@
-name: ImageForge — Android APK + Windows EXE
+name: ImageForge — Android APK + Windows EXE + Linux Lab
 
 on:
   push:
@@ -128,7 +128,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: [windows, android]
+    needs: [windows, android, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -143,16 +143,16 @@ jobs:
       - name: Verify files
         run: |
           set -euo pipefail
-          for file in ErginImage.apk ImageForge-Android.apk ImageForge.exe ImageForge-Windows.exe ANDROID-SHA256SUMS.txt WINDOWS-SHA256SUMS.txt; do
+          for file in ErginImage.apk ImageForge-Android.apk ImageForge.exe ImageForge-Windows.exe ImageForge-Linux-Lab.tar.gz ANDROID-SHA256SUMS.txt WINDOWS-SHA256SUMS.txt LINUX-SHA256SUMS.txt; do
             test -s "release-assets/$file"
           done
-          (cd release-assets && sha256sum -c ANDROID-SHA256SUMS.txt && sha256sum -c WINDOWS-SHA256SUMS.txt)
+          (cd release-assets && sha256sum -c ANDROID-SHA256SUMS.txt && sha256sum -c WINDOWS-SHA256SUMS.txt && sha256sum -c LINUX-SHA256SUMS.txt)
           ls -lh release-assets
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: ImageForge v1.1.0 — Gallery + Privacy (Android + Windows)
+          tag_name: v1.2.0
+          name: ImageForge v1.2.0 — Gallery + Privacy + Experimental Linux Lab
           target_commitish: main
           make_latest: true
           generate_release_notes: true
@@ -163,7 +163,7 @@ jobs:
             release-assets/ImageForge.exe
             release-assets/ImageForge-Windows.exe
             release-assets/ANDROID-SHA256SUMS.txt
-            release-assets/WINDOWS-SHA256SUMS.txt
+            release-assets/WINDOWS-SHA256SUMS.txt\n            release-assets/ImageForge-Linux-Lab.tar.gz\n            release-assets/LINUX-SHA256SUMS.txt
           body: |
             ## ImageForge v1.1.0 — Ergin Kaplan
 
@@ -171,7 +171,7 @@ jobs:
 
             ### Indir
             - **Android (ARM64):** ErginImage.apk
-            - **Windows (x64):** ImageForge.exe
+            - **Windows (x64):** ImageForge.exe\n            - **Linux (x86_64, experimental):** ImageForge-Linux-Lab.tar.gz
 
             ### Notlar
             - Android debug imzali test derlemesidir.
