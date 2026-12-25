@@ -1,7 +1,5 @@
 # ImageForge Linux Lab
 
-<badge-placeholder>
-
 **Experimental / Deneysel · v0.1.0 · Linux x86_64**
 
 ImageForge Linux Lab is a small command-line companion to ImageForge. It reuses the project's existing Pillow-based image engine and runs locally. It does not upload images or call a network service.
