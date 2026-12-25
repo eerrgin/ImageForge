@@ -196,7 +196,9 @@ jobs:
             release-assets/ImageForge.exe
             release-assets/ImageForge-Windows.exe
             release-assets/ANDROID-SHA256SUMS.txt
-            release-assets/WINDOWS-SHA256SUMS.txt\n            release-assets/ImageForge-Linux-Lab.tar.gz\n            release-assets/LINUX-SHA256SUMS.txt
+            release-assets/WINDOWS-SHA256SUMS.txt
+            release-assets/ImageForge-Linux-Lab.tar.gz
+            release-assets/LINUX-SHA256SUMS.txt
           body: |
             ## ImageForge v1.2.0 — Ergin Kaplan
 
@@ -204,9 +206,11 @@ jobs:
 
             ### Indir
             - **Android (ARM64):** ErginImage.apk
-            - **Windows (x64):** ImageForge.exe\n            - **Linux (x86_64, experimental):** ImageForge-Linux-Lab.tar.gz
+            - **Windows (x64):** ImageForge.exe
+            - **Linux (x86_64, experimental):** ImageForge-Linux-Lab.tar.gz
 
             ### Notlar
             - Android debug imzali test derlemesidir.
             - Windows imzasizdir; SmartScreen uyarisi cikabilir.
-            - Linux Lab deneysel bir ilk sürümdür ve Linux x86_64 hedefler.\n            - SHA-256 dosyalari ektedir.
+            - Linux Lab deneysel bir ilk sürümdür ve Linux x86_64 hedefler.
+            - SHA-256 dosyalari ektedir.
