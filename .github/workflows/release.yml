@@ -144,6 +144,38 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  publish-browser:
+    name: Publish browser tool immediately
+    needs: [browser]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageForge-Browser-Lab
+          path: release-assets
+      - name: Publish browser tool to Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.0
+          name: ImageForge v1.2.0 — Browser Lab (Experimental)
+          target_commitish: main
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/ImageForge-Browser-Lab.html
+          body: |
+            ## ImageForge Browser Lab — Experimental
+
+            Tarayıcıda çalışan deneysel görsel dönüştürme aracı.
+
+            - JPEG, PNG ve WebP dönüştürme
+            - Görsel boyutlandırma ve kalite ayarı
+            - Dosyalar tarayıcı içinde işlenir, sunucuya yüklenmez.
+            - HTML dosyasını indirip tarayıcıda açabilir veya çevrimiçi sürümü kullanabilirsiniz:
+              https://htmlpreview.github.io/?https://raw.githubusercontent.com/eerrgin/ImageForge/main/browser-lab.html
+
+            Bu sürüm deneysel bir önizlemedir.
+
   publish:
     name: Publish GitHub Release
     needs: [windows, android, browser]
