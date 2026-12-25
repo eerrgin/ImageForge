@@ -158,6 +158,10 @@ jobs:
         with:
           name: ImageForge-Windows-x64
           path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: ImageForge-Browser-Lab
+          path: release-assets
       - name: Verify files
         run: |
           set -euo pipefail
