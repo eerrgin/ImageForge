@@ -52,27 +52,33 @@ h1{font-size:clamp(34px,7vw,58px);line-height:1.03;letter-spacing:-.045em;margin
   const $ = id => document.getElementById(id);
   let selected = [];
   let outputs = [];
+  let isProcessing = false;
   const supported = new Set(["image/jpeg","image/png","image/webp","image/bmp"]);
   const fmtExt = type => type === "image/jpeg" ? "jpg" : type.split("/")[1];
   const sizeText = n => n < 1024 ? n+" B" : n < 1048576 ? (n/1024).toFixed(1)+" KB" : (n/1048576).toFixed(2)+" MB";
   function update() {
     $("fileStatus").textContent = selected.length ? selected.length+" görsel seçildi · "+sizeText(selected.reduce((a,f)=>a+f.size,0)) : "Henüz dosya seçilmedi.";
-    $("process").disabled = !selected.length;
-    $("clear").disabled = !selected.length && !outputs.length;
+    $("process").disabled = isProcessing || !selected.length;
+    $("clear").disabled = isProcessing || (!selected.length && !outputs.length);
+    $("files").disabled = isProcessing;
+    $("drop").setAttribute("aria-disabled", String(isProcessing));
+    $("drop").style.opacity = isProcessing ? ".55" : "";
   }
   function choose(files) {
-    const valid = [...files].filter(f => supported.has(f.type));
-    const skipped = files.length-valid.length;
+    if (isProcessing) return;
+    const incoming = [...files];
+    const valid = incoming.filter(f => supported.has(f.type) || /\\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+    const skipped = incoming.length-valid.length;
     selected = valid;
     outputs.forEach(o => URL.revokeObjectURL(o.url)); outputs=[];
     $("results").innerHTML = '<p class="small">İşlenen dosyalar burada görünecek.</p>';
     $("status").textContent = skipped ? skipped+" desteklenmeyen dosya atlandı." : "";
     update();
   }
-  $("files").addEventListener("change", e => choose(e.target.files));
+  $("files").addEventListener("change", e => { choose(e.target.files); e.target.value = ""; });
   $("drop").addEventListener("dragover", e => {e.preventDefault();$("drop").classList.add("drag");});
   $("drop").addEventListener("dragleave", () => $("drop").classList.remove("drag"));
-  $("drop").addEventListener("drop", e => {e.preventDefault();$("drop").classList.remove("drag");choose(e.dataTransfer.files);});
+  $("drop").addEventListener("drop", e => {e.preventDefault();$("drop").classList.remove("drag");if (!isProcessing) choose(e.dataTransfer.files);});
   $("quality").addEventListener("input", () => $("qualityValue").textContent=$("quality").value+"%");
   $("clear").addEventListener("click", () => {selected=[];outputs.forEach(o=>URL.revokeObjectURL(o.url));outputs=[];$("files").value="";$("results").innerHTML='<p class="small">İşlenen dosyalar burada görünecek.</p>';$("status").textContent="";update();});
   function canvasBlob(canvas,type,quality) {
@@ -109,14 +115,37 @@ h1{font-size:clamp(34px,7vw,58px);line-height:1.03;letter-spacing:-.045em;margin
       row.append(img,info,a);$("results").append(row);
     });
   }
-  $("process").addEventListener("click", async ()=>{
-    $("process").disabled=true;$("status").textContent="İşleniyor…";outputs.forEach(o=>URL.revokeObjectURL(o.url));outputs=[];
-    for(let i=0;i<selected.length;i++){
-      try {outputs.push(await processFile(selected[i]));$("status").textContent=(i+1)+" / "+selected.length+" görsel işlendi…";render();}
-      catch(err){$("status").textContent=selected[i].name+": "+err.message;}
+  $("process").addEventListener("click", async () => {
+    if (isProcessing || !selected.length) return;
+    const batch = [...selected];
+    const errors = [];
+    isProcessing = true;
+    outputs.forEach(o => URL.revokeObjectURL(o.url));
+    outputs = [];
+    $("results").innerHTML = '<p class="small">İşlem hazırlanıyor…</p>';
+    $("status").textContent = "İşleniyor…";
+    update();
+    try {
+      for (let i = 0; i < batch.length; i++) {
+        try {
+          outputs.push(await processFile(batch[i]));
+          render();
+        } catch (err) {
+          errors.push(batch[i].name + ": " + (err && err.message ? err.message : "Bilinmeyen görsel hatası"));
+        }
+        $("status").textContent = (i + 1) + " / " + batch.length + " dosya kontrol edildi…";
+      }
+      if (outputs.length) {
+        $("status").textContent = outputs.length + " / " + batch.length + " görsel hazır." +
+          (errors.length ? " " + errors.length + " dosya işlenemedi." : " Her dosyayı yanındaki İndir bağlantısıyla kaydet.");
+      } else {
+        $("status").textContent = "Hiçbir görsel işlenemedi. Dosya türünü ve tarayıcı desteğini kontrol et.";
+      }
+      if (errors.length) console.warn("ImageForge işleme hataları:", errors);
+    } finally {
+      isProcessing = false;
+      update();
     }
-    $("status").textContent=outputs.length+" / "+selected.length+" görsel hazır. Her dosyayı yanındaki İndir bağlantısıyla kaydet.";
-    $("process").disabled=false;update();
   });
   update();
 })();
